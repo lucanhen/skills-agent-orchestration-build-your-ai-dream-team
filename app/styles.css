@@ -1,0 +1,623 @@
+/* ==========================================================================
+   Project Pulse — dashboard styles
+   Owner: Designer (Stream A). Styles the frozen class contract in
+   docs/project-pulse-plan.md §2.2–2.3. No external resources.
+
+   Contrast ratios noted beside colour tokens were calculated with the
+   WCAG 2.x relative-luminance formula against the background they sit on.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Design tokens
+   -------------------------------------------------------------------------- */
+:root {
+  color-scheme: light;
+
+  /* Typography */
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
+    Arial, "Noto Sans", "Liberation Sans", sans-serif, "Apple Color Emoji",
+    "Segoe UI Emoji", "Segoe UI Symbol";
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.75rem;
+  --text-2xl: clamp(1.875rem, 1.4rem + 2.2vw, 2.75rem);
+  --leading-tight: 1.2;
+  --leading-normal: 1.55;
+
+  /* Spacing scale (4px base) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+
+  /* Radius */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-pill: 999px;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.06), 0 1px 3px rgb(16 24 40 / 0.08);
+  --shadow-md: 0 2px 4px rgb(16 24 40 / 0.06), 0 6px 16px rgb(16 24 40 / 0.08);
+  --shadow-lg: 0 4px 8px rgb(16 24 40 / 0.08), 0 12px 28px rgb(16 24 40 / 0.12);
+
+  /* Surfaces */
+  --color-page: #f4f6fb;
+  --color-surface: #ffffff;
+  --color-surface-sunken: #f7f8fc;
+  --color-border: #dfe3ec;
+
+  /* Text */
+  --color-text: #1b2333;         /* ~15.6:1 on white */
+  --color-text-muted: #4a5568;   /* 7.5:1 on white, 7.0:1 on #f4f6fb / #f7f8fc */
+
+  /* Brand (header) */
+  --color-brand-900: #312e81;    /* white text 11.4:1 */
+  --color-brand-700: #4338ca;    /* white text 7.9:1 */
+  --color-on-brand: #ffffff;
+  --color-on-brand-muted: #e0e7ff; /* 6.4:1 on #4338ca (lightest header stop) */
+  --color-focus: #4338ca;
+
+  /* Status badges: text on tinted background (all ≥ 5.7:1) */
+  --status-on-track-fg: #1e6b34;   /* 5.8:1 on #e6f4ea */
+  --status-on-track-bg: #e6f4ea;
+  --status-at-risk-fg: #8a4b00;    /* 6.2:1 on #fff4e0 */
+  --status-at-risk-bg: #fff4e0;
+  --status-blocked-fg: #a4161a;    /* 6.8:1 on #fdecec */
+  --status-blocked-bg: #fdecec;
+  --status-done-fg: #3730a3;       /* 8.8:1 on #eef0ff */
+  --status-done-bg: #eef0ff;
+  --status-unknown-fg: #4a5568;    /* 6.8:1 on #f1f3f5 */
+  --status-unknown-bg: #f1f3f5;
+
+  /* Priority badges: High is solid, the rest are outlined on white */
+  --priority-high-bg: #b42318;     /* white text 6.6:1 */
+  --priority-high-fg: #ffffff;
+  --priority-medium-fg: #8a4b00;   /* 6.8:1 on white */
+  --priority-low-fg: #3d4f66;      /* 8.4:1 on white */
+  --priority-unknown-fg: #4a5568;  /* 7.5:1 on white */
+
+  /* Message states */
+  --message-error-fg: #a4161a;     /* 6.8:1 on #fdecec */
+  --message-error-bg: #fdecec;
+
+  /* Layout */
+  --dashboard-max: 72rem;
+  --card-min: 18rem;
+  --gutter: var(--space-4);
+
+  /* Motion */
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --duration: 160ms;
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --gutter: var(--space-6);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   2. Base
+   -------------------------------------------------------------------------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* Contract: messages are hidden via the `hidden` attribute. Component
+   `display` rules below must never override it. */
+[hidden] {
+  display: none !important;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  color: var(--color-text);
+  background:
+    radial-gradient(60rem 24rem at 100% -10%, rgb(67 56 202 / 0.08), transparent 70%),
+    var(--color-page);
+  overflow-wrap: anywhere;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+/* Visible, high-contrast focus ring for anything focusable. The current
+   markup has no focusable controls, so this is a safety net for future
+   links/buttons (and browser find-in-page / skip links). Indigo outline
+   (7.9:1 vs white) with a white halo so it reads on any surface. */
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--color-surface);
+  border-radius: var(--radius-sm);
+}
+
+/* --------------------------------------------------------------------------
+   3. Dashboard shell
+   -------------------------------------------------------------------------- */
+.dashboard {
+  width: 100%;
+  max-width: var(--dashboard-max);
+  margin-inline: auto;
+  padding: var(--gutter) var(--gutter) var(--space-10);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+/* --------------------------------------------------------------------------
+   4. Header
+   -------------------------------------------------------------------------- */
+.dashboard-header {
+  position: relative;
+  overflow: hidden;
+  padding: var(--space-6) var(--space-5);
+  border-radius: var(--radius-lg);
+  color: var(--color-on-brand);
+  background: linear-gradient(135deg, var(--color-brand-900) 0%, var(--color-brand-700) 100%);
+  box-shadow: var(--shadow-lg);
+}
+
+/* Decorative "pulse" line motif — purely visual, no content. */
+.dashboard-header::after {
+  content: "";
+  position: absolute;
+  inset: auto -2rem -2.5rem auto;
+  width: 14rem;
+  height: 14rem;
+  border-radius: 50%;
+  border: 2px solid rgb(255 255 255 / 0.12);
+  box-shadow:
+    0 0 0 1.5rem rgb(255 255 255 / 0.05),
+    0 0 0 3rem rgb(255 255 255 / 0.03);
+  pointer-events: none;
+}
+
+.dashboard-title {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text-2xl);
+  font-weight: 800;
+  line-height: var(--leading-tight);
+  letter-spacing: -0.02em;
+}
+
+/* Live "pulse" dot before the title. Decorative; animation removed for
+   reduced-motion users (see §11). */
+.dashboard-title::before {
+  content: "";
+  flex: none;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: #4ade80;
+  box-shadow: 0 0 0 0 rgb(74 222 128 / 0.6);
+  animation: pulse-ring 2.4s var(--ease) infinite;
+}
+
+.dashboard-subtitle {
+  position: relative;
+  margin-top: var(--space-2);
+  max-width: 46rem;
+  font-size: var(--text-base);
+  color: var(--color-on-brand-muted);
+}
+
+@media (min-width: 48rem) {
+  .dashboard-header {
+    padding: var(--space-8) var(--space-8);
+  }
+
+  .dashboard-subtitle {
+    font-size: 1.0625rem;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   5. Summary bar (required): 5 × .summary-stat
+   -------------------------------------------------------------------------- */
+.dashboard-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.25rem), 1fr));
+  gap: var(--space-3);
+}
+
+.summary-stat {
+  --stat-accent: var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-top: 4px solid var(--stat-accent);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.summary-stat[data-stat="total"] { --stat-accent: var(--color-brand-700); }
+.summary-stat[data-stat="on-track"] { --stat-accent: var(--status-on-track-fg); }
+.summary-stat[data-stat="at-risk"] { --stat-accent: var(--status-at-risk-fg); }
+.summary-stat[data-stat="blocked"] { --stat-accent: var(--status-blocked-fg); }
+.summary-stat[data-stat="done"] { --stat-accent: var(--status-done-fg); }
+
+.summary-stat__value {
+  font-size: var(--text-xl);
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+}
+
+.summary-stat__label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+/* Total gets slightly more presence on wider screens. */
+@media (min-width: 48rem) {
+  .dashboard-summary {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+
+  .summary-stat[data-stat="total"] {
+    background: var(--status-done-bg); /* #eef0ff tint; value ≈14:1, muted label 6.6:1 */
+  }
+}
+
+/* --------------------------------------------------------------------------
+   6. Loading / error / empty message
+   -------------------------------------------------------------------------- */
+.dashboard-message {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  font-weight: 500;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--color-text-muted);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.dashboard-message--loading {
+  border-left-color: var(--color-brand-700);
+  color: var(--color-text-muted);
+}
+
+/* Spinner: decorative; static ring when motion is reduced. */
+.dashboard-message--loading::before {
+  content: "";
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: 50%;
+  border: 3px solid #c7d2fe;
+  border-top-color: var(--color-brand-700);
+  animation: spin 0.9s linear infinite;
+}
+
+/* The error text runs to several lines (it includes the launch-config hint),
+   so top-align the icon instead of centring it against the paragraph. */
+.dashboard-message--error {
+  align-items: flex-start;
+  color: var(--message-error-fg);
+  background: var(--message-error-bg);
+  border-color: #f5c2c2;
+  border-left-color: var(--message-error-fg);
+}
+
+.dashboard-message--error::before {
+  content: "!";
+  content: "!" / ""; /* decorative: empty alt text where supported */
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  font-weight: 800;
+  color: #ffffff;
+  background: var(--message-error-fg); /* white on #a4161a ≈ 7.8:1 */
+}
+
+.dashboard-message--empty {
+  justify-content: center;
+  padding-block: var(--space-8);
+  color: var(--color-text-muted);
+  background: var(--color-surface-sunken);
+  border: 2px dashed var(--color-border);
+  box-shadow: none;
+  text-align: center;
+}
+
+/* --------------------------------------------------------------------------
+   7. Project grid
+   -------------------------------------------------------------------------- */
+.project-grid {
+  display: grid;
+  /* min() prevents overflow below 18rem (e.g. 320px viewports). */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--card-min)), 1fr));
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none; /* role="list" in markup preserves list semantics in Safari */
+}
+
+/* --------------------------------------------------------------------------
+   8. Project card
+   -------------------------------------------------------------------------- */
+.project-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-5);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  overflow-wrap: anywhere;
+}
+
+/* High priority: thicker red accent rail, stronger shadow and a solid
+   badge. Still distinguishable without colour (rail width + filled badge
+   + "Priority: High" text). */
+.project-card[data-priority="high"] {
+  border-color: #f1b8b4;
+  border-left: 6px solid var(--priority-high-bg);
+  box-shadow: var(--shadow-lg);
+}
+
+.project-card__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.project-name {
+  font-size: var(--text-lg);
+  font-weight: 700;
+  line-height: var(--leading-tight);
+  color: var(--color-text);
+}
+
+.project-card__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.project-owner {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.project-summary {
+  color: var(--color-text);
+}
+
+/* --------------------------------------------------------------------------
+   9. Badges
+   -------------------------------------------------------------------------- */
+.status-badge,
+.priority-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+  padding: 0.1875rem 0.625rem;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+  border: 1px solid currentColor; /* always-visible boundary; survives forced colours */
+  border-radius: var(--radius-pill);
+  white-space: normal;
+}
+
+/* Status: tinted fill + dark text */
+.status-badge--on-track { color: var(--status-on-track-fg); background: var(--status-on-track-bg); }
+.status-badge--at-risk  { color: var(--status-at-risk-fg);  background: var(--status-at-risk-bg); }
+.status-badge--blocked  { color: var(--status-blocked-fg);  background: var(--status-blocked-bg); }
+.status-badge--done     { color: var(--status-done-fg);     background: var(--status-done-bg); }
+.status-badge--unknown  {
+  color: var(--status-unknown-fg);
+  background: var(--status-unknown-bg);
+  border-style: dashed;
+}
+
+/* Small leading dot so status reads as a "state" pill (decorative). */
+.status-badge::before {
+  content: "";
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.status-badge--unknown::before {
+  background: transparent;
+  border: 1px solid currentColor;
+}
+
+/* Priority: outlined on white; High is filled for extra weight. */
+.priority-badge {
+  background: var(--color-surface);
+}
+
+.priority-badge--high {
+  color: var(--priority-high-fg);
+  background: var(--priority-high-bg);
+  border-color: var(--priority-high-bg);
+  font-weight: 800;
+}
+
+/* Decorative up-arrow on High (shape cue, not text). */
+.priority-badge--high::before {
+  content: "";
+  flex: none;
+  width: 0.55rem;
+  height: 0.5rem;
+  background: currentColor;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.priority-badge--medium { color: var(--priority-medium-fg); }
+.priority-badge--low    { color: var(--priority-low-fg); }
+.priority-badge--unknown {
+  color: var(--priority-unknown-fg);
+  border-style: dashed;
+}
+
+/* --------------------------------------------------------------------------
+   10. Recent activity
+   -------------------------------------------------------------------------- */
+.project-activity {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: auto; /* pins activity to card bottom so rows align */
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface-sunken);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.project-activity__label {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted); /* 7.0:1 on #f7f8fc */
+}
+
+.project-activity__text {
+  font-size: var(--text-sm);
+  color: var(--color-text);
+}
+
+.project-activity__date {
+  justify-self: start;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+}
+
+/* Missing date: visibly secondary (italic, regular weight, muted) but
+   still 7.0:1 against the activity panel. */
+.project-activity__date--missing {
+  font-style: italic;
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+/* --------------------------------------------------------------------------
+   11. Motion
+   -------------------------------------------------------------------------- */
+@keyframes pulse-ring {
+  0%   { box-shadow: 0 0 0 0 rgb(74 222 128 / 0.6); }
+  70%  { box-shadow: 0 0 0 0.6rem rgb(74 222 128 / 0); }
+  100% { box-shadow: 0 0 0 0 rgb(74 222 128 / 0); }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .dashboard-title::before,
+  .dashboard-message--loading::before {
+    animation: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   12. Forced colours (Windows High Contrast)
+   Backgrounds are replaced by the system palette, so every boundary that
+   carries meaning must be a real border.
+   -------------------------------------------------------------------------- */
+@media (forced-colors: active) {
+  .status-badge,
+  .priority-badge {
+    border: 1px solid CanvasText;
+  }
+
+  .status-badge--unknown,
+  .priority-badge--unknown {
+    border-style: dashed;
+  }
+
+  .priority-badge--high {
+    border-width: 2px;
+  }
+
+  .status-badge::before,
+  .priority-badge--high::before,
+  .dashboard-title::before {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+
+  .status-badge--unknown::before {
+    background: Canvas;
+    border-color: CanvasText;
+  }
+
+  .project-card,
+  .summary-stat,
+  .dashboard-message,
+  .project-activity,
+  .dashboard-header {
+    border: 1px solid CanvasText;
+  }
+
+  .project-card[data-priority="high"] {
+    border-left: 6px solid CanvasText;
+  }
+
+  :focus-visible {
+    outline: 3px solid Highlight;
+  }
+}

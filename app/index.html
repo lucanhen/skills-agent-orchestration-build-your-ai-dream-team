@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Project Pulse</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="dashboard">
+    <header class="dashboard-header">
+      <h1 class="dashboard-title">Project Pulse</h1>
+      <p class="dashboard-subtitle">See which projects are active, who owns them, and where contributors can help.</p>
+    </header>
+
+    <section class="dashboard-summary" aria-label="Project status summary">
+      <div class="summary-stat" data-stat="total">
+        <span class="summary-stat__value">0</span>
+        <span class="summary-stat__label">Total</span>
+      </div>
+      <div class="summary-stat" data-stat="on-track">
+        <span class="summary-stat__value">0</span>
+        <span class="summary-stat__label">On Track</span>
+      </div>
+      <div class="summary-stat" data-stat="at-risk">
+        <span class="summary-stat__value">0</span>
+        <span class="summary-stat__label">At Risk</span>
+      </div>
+      <div class="summary-stat" data-stat="blocked">
+        <span class="summary-stat__value">0</span>
+        <span class="summary-stat__label">Blocked</span>
+      </div>
+      <div class="summary-stat" data-stat="done">
+        <span class="summary-stat__value">0</span>
+        <span class="summary-stat__label">Done</span>
+      </div>
+    </section>
+
+    <noscript>
+      <p class="dashboard-message dashboard-message--error">
+        JavaScript is required to load the project data. Please enable JavaScript and reload the page.
+      </p>
+    </noscript>
+
+    <p class="dashboard-message dashboard-message--loading" role="status" aria-live="polite" hidden></p>
+
+    <ul class="project-grid" role="list" aria-label="Projects" hidden></ul>
+  </main>
+
+  <script>
+    "use strict";
+
+    const DATA_URL = "project-data.json";
+    const NOT_PROVIDED = "Not provided";
+    const DATE_NOT_PROVIDED = "Date not provided";
+
+    const KNOWN_STATUS_SLUGS = ["on-track", "at-risk", "blocked", "done"];
+    const KNOWN_PRIORITY_SLUGS = ["high", "medium", "low"];
+
+    // Sort ranks (contract 2.4). Unknown values sort after all known values.
+    const PRIORITY_RANK = { high: 0, medium: 1, low: 2, unknown: 3 };
+    const STATUS_RANK = { blocked: 0, "at-risk": 1, "on-track": 2, done: 3, unknown: 4 };
+
+    const DATE_FORMATTER = new Intl.DateTimeFormat("en-US", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+      timeZone: "UTC"
+    });
+
+    const messageElement = document.querySelector(".dashboard-message[role='status']");
+    const gridElement = document.querySelector(".project-grid");
+
+    function toSlug(value) {
+      return String(value === undefined || value === null ? "" : value)
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, "-");
+    }
+
+    function statusSlug(status) {
+      const slug = toSlug(status);
+      return KNOWN_STATUS_SLUGS.includes(slug) ? slug : "unknown";
+    }
+
+    function prioritySlug(priority) {
+      const slug = toSlug(priority);
+      return KNOWN_PRIORITY_SLUGS.includes(slug) ? slug : "unknown";
+    }
+
+    function textOrPlaceholder(value) {
+      if (typeof value === "string" && value.trim() !== "") {
+        return value.trim();
+      }
+      if (typeof value === "number") {
+        return String(value);
+      }
+      return NOT_PROVIDED;
+    }
+
+    // Parses a strict YYYY-MM-DD calendar date in UTC.
+    // Returns the UTC timestamp, or null if the value is missing or not a real date.
+    function parseCalendarDate(value) {
+      if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+        return null;
+      }
+      const year = Number(value.slice(0, 4));
+      const month = Number(value.slice(5, 7));
+      const day = Number(value.slice(8, 10));
+      const timestamp = Date.UTC(year, month - 1, day);
+      const parsed = new Date(timestamp);
+      const roundTrips =
+        parsed.getUTCFullYear() === year &&
+        parsed.getUTCMonth() === month - 1 &&
+        parsed.getUTCDate() === day;
+      return roundTrips ? timestamp : null;
+    }
+
+    // Normalizes recentActivity into { description, date, timestamp }.
+    // Supports the object form and the legacy plain-string form.
+    function readRecentActivity(recentActivity) {
+      if (typeof recentActivity === "string") {
+        return { description: recentActivity, date: null, timestamp: null };
+      }
+      if (recentActivity && typeof recentActivity === "object" && !Array.isArray(recentActivity)) {
+        const timestamp = parseCalendarDate(recentActivity.date);
+        return {
+          description: recentActivity.description,
+          date: timestamp === null ? null : recentActivity.date,
+          timestamp: timestamp
+        };
+      }
+      return { description: undefined, date: null, timestamp: null };
+    }
+
+    function compareProjects(projectA, projectB) {
+      const priorityDifference =
+        PRIORITY_RANK[prioritySlug(projectA.priority)] - PRIORITY_RANK[prioritySlug(projectB.priority)];
+      if (priorityDifference !== 0) {
+        return priorityDifference;
+      }
+
+      const statusDifference =
+        STATUS_RANK[statusSlug(projectA.status)] - STATUS_RANK[statusSlug(projectB.status)];
+      if (statusDifference !== 0) {
+        return statusDifference;
+      }
+
+      // Newest date first; missing or invalid dates go last.
+      const timestampA = readRecentActivity(projectA.recentActivity).timestamp;
+      const timestampB = readRecentActivity(projectB.recentActivity).timestamp;
+      if (timestampA !== timestampB) {
+        if (timestampA === null) return 1;
+        if (timestampB === null) return -1;
+        return timestampB - timestampA;
+      }
+
+      // Name A–Z, case-insensitive, code-unit order; missing names go last.
+      const hasNameA = typeof projectA.name === "string" && projectA.name.trim() !== "";
+      const hasNameB = typeof projectB.name === "string" && projectB.name.trim() !== "";
+      if (hasNameA !== hasNameB) {
+        return hasNameA ? -1 : 1;
+      }
+      if (!hasNameA) {
+        return 0;
+      }
+      const nameA = projectA.name.toLowerCase();
+      const nameB = projectB.name.toLowerCase();
+      if (nameA < nameB) return -1;
+      if (nameA > nameB) return 1;
+      return 0;
+    }
+
+    function createElement(tagName, className, text) {
+      const element = document.createElement(tagName);
+      if (className) {
+        element.className = className;
+      }
+      if (text !== undefined) {
+        element.textContent = text;
+      }
+      return element;
+    }
+
+    function createActivityDateElement(activity) {
+      if (activity.date === null) {
+        return createElement(
+          "span",
+          "project-activity__date project-activity__date--missing",
+          DATE_NOT_PROVIDED
+        );
+      }
+      const timeElement = createElement(
+        "time",
+        "project-activity__date",
+        DATE_FORMATTER.format(new Date(activity.timestamp))
+      );
+      timeElement.setAttribute("datetime", activity.date);
+      return timeElement;
+    }
+
+    function createProjectCard(project) {
+      const statusModifier = statusSlug(project.status);
+      const priorityModifier = prioritySlug(project.priority);
+      const activity = readRecentActivity(project.recentActivity);
+
+      const card = createElement("li", "project-card");
+      card.dataset.status = statusModifier;
+      card.dataset.priority = priorityModifier;
+
+      const header = createElement("div", "project-card__header");
+      header.appendChild(createElement("h2", "project-name", textOrPlaceholder(project.name)));
+
+      const badges = createElement("div", "project-card__badges");
+      badges.appendChild(createElement(
+        "span",
+        "status-badge status-badge--" + statusModifier,
+        "Status: " + textOrPlaceholder(project.status)
+      ));
+      badges.appendChild(createElement(
+        "span",
+        "priority-badge priority-badge--" + priorityModifier,
+        "Priority: " + textOrPlaceholder(project.priority)
+      ));
+      header.appendChild(badges);
+      card.appendChild(header);
+
+      card.appendChild(createElement("p", "project-owner", "Owner: " + textOrPlaceholder(project.owner)));
+
+      if (typeof project.summary === "string" && project.summary.trim() !== "") {
+        card.appendChild(createElement("p", "project-summary", project.summary.trim()));
+      }
+
+      const activitySection = createElement("div", "project-activity");
+      activitySection.appendChild(createElement("span", "project-activity__label", "Recent activity"));
+      activitySection.appendChild(createElement(
+        "p",
+        "project-activity__text",
+        textOrPlaceholder(activity.description)
+      ));
+      activitySection.appendChild(createActivityDateElement(activity));
+      card.appendChild(activitySection);
+
+      return card;
+    }
+
+    function setSummaryValue(statName, count) {
+      const valueElement = document.querySelector(
+        ".summary-stat[data-stat='" + statName + "'] .summary-stat__value"
+      );
+      if (valueElement) {
+        valueElement.textContent = String(count);
+      }
+    }
+
+    function updateSummary(projects) {
+      const counts = { "on-track": 0, "at-risk": 0, blocked: 0, done: 0 };
+      projects.forEach(function (project) {
+        const slug = statusSlug(project.status);
+        if (slug in counts) {
+          counts[slug] += 1;
+        }
+      });
+      setSummaryValue("total", projects.length);
+      Object.keys(counts).forEach(function (statName) {
+        setSummaryValue(statName, counts[statName]);
+      });
+    }
+
+    function resetSummary() {
+      ["total", "on-track", "at-risk", "blocked", "done"].forEach(function (statName) {
+        setSummaryValue(statName, 0);
+      });
+    }
+
+    function showMessage(kind, text) {
+      messageElement.classList.remove(
+        "dashboard-message--loading",
+        "dashboard-message--error",
+        "dashboard-message--empty"
+      );
+      messageElement.classList.add("dashboard-message--" + kind);
+      messageElement.textContent = text;
+      messageElement.hidden = false;
+    }
+
+    function hideMessage() {
+      messageElement.hidden = true;
+      messageElement.textContent = "";
+    }
+
+    function renderProjects(projects) {
+      const sortedProjects = [...projects].sort(compareProjects);
+      gridElement.replaceChildren();
+      sortedProjects.forEach(function (project) {
+        gridElement.appendChild(createProjectCard(project || {}));
+      });
+      updateSummary(projects);
+
+      if (sortedProjects.length === 0) {
+        gridElement.hidden = true;
+        showMessage("empty", "No projects to show yet.");
+        return;
+      }
+      gridElement.hidden = false;
+      hideMessage();
+    }
+
+    async function loadProjects() {
+      showMessage("loading", "Loading projects…");
+      try {
+        const response = await fetch(DATA_URL);
+        if (!response.ok) {
+          throw new Error("Request for " + DATA_URL + " failed with HTTP " + response.status + ".");
+        }
+        let data;
+        try {
+          data = await response.json();
+        } catch (parseError) {
+          throw new Error(DATA_URL + " is not valid JSON.");
+        }
+        if (!data || !Array.isArray(data.projects)) {
+          throw new Error(DATA_URL + " must contain a top-level \"projects\" array.");
+        }
+        renderProjects(data.projects.filter(function (project) {
+          return project && typeof project === "object";
+        }));
+      } catch (error) {
+        console.error("Project Pulse could not load project data:", error);
+        gridElement.replaceChildren();
+        gridElement.hidden = true;
+        resetSummary();
+        showMessage(
+          "error",
+          "We couldn't load the project data. " +
+            (error && error.message ? error.message + " " : "") +
+            "Start the \"Run Project Pulse Dashboard\" launch configuration and open the page from the local server (opening the file directly will not work)."
+        );
+      }
+    }
+
+    loadProjects();
+  </script>
+</body>
+</html>

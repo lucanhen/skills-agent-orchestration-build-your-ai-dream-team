@@ -1,0 +1,69 @@
+{
+  "projects": [
+    {
+      "name": "Design Tokens Refresh",
+      "owner": "Priya Natarajan",
+      "status": "On Track",
+      "recentActivity": {
+        "date": "2026-12-10",
+        "description": "Merged the new color and spacing tokens into the shared theme."
+      },
+      "priority": "Medium",
+      "summary": "Good first issue friendly: help migrate components to the new design tokens."
+    },
+    {
+      "name": "Docs Search Revamp",
+      "owner": "Mona Lisa",
+      "status": "At Risk",
+      "recentActivity": {
+        "date": "2026-12-12",
+        "description": "Search index build is slower than expected on large doc sets."
+      },
+      "priority": "High",
+      "summary": "Make the docs easier to search; help wanted on indexing performance."
+    },
+    {
+      "name": "Release Notes Bot",
+      "owner": "Diego Ramirez",
+      "status": "Done",
+      "recentActivity": {
+        "date": "2026-12-01",
+        "description": "Shipped v1.0 and handed off to the maintainers team."
+      },
+      "priority": "Low"
+    },
+    {
+      "name": "Accessibility Audit",
+      "owner": "Sam Okafor",
+      "status": "At Risk",
+      "recentActivity": {
+        "date": "2026-12-12",
+        "description": "Found contrast issues in three badge styles that need fixes."
+      },
+      "priority": "High",
+      "summary": "Review pages with a screen reader and log issues; no coding required to start."
+    },
+    {
+      "name": "Pulse API Gateway",
+      "owner": "Alex Chen",
+      "status": "Blocked",
+      "recentActivity": {
+        "date": "2026-12-15",
+        "description": "Waiting on security review before the auth changes can merge."
+      },
+      "priority": "High",
+      "summary": "Central API for project data; reviewers with auth experience are welcome."
+    },
+    {
+      "name": "Contributor Onboarding Guide",
+      "owner": "Jordan Lee",
+      "status": "At Risk",
+      "recentActivity": {
+        "date": "2026-12-14",
+        "description": "Draft is ready but still needs two reviewers before the holiday freeze."
+      },
+      "priority": "High",
+      "summary": "A step-by-step guide for new contributors; feedback from newcomers is gold."
+    }
+  ]
+}
